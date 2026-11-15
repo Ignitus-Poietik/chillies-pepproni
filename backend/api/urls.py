@@ -16,6 +16,8 @@ urlpatterns = [
     path('admin/orders/<str:ref>/', views.admin_order_update_status_view, name='admin_order_update'),
     path('food-items/', views.food_item_create_view, name='food_item_create'),
     path('food-items/<int:pk>/', views.food_item_detail_view, name='food_item_detail'),
+    path('riders/', views.riders_list_create_view, name='riders_list_create'),
+    path('riders/<int:pk>/', views.rider_detail_view, name='rider_detail'),
     path('uploads/food-image/', views.upload_food_image_view, name='upload_food_image'),
     path('settings/', views.settings_update_view, name='settings_update'),
 ]

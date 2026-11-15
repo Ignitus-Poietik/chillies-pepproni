@@ -107,4 +107,14 @@ REST_FRAMEWORK = {
     ]
 }
 
+# Paystack API Keys (Test Mode defaults, overrideable via environment variables)
+PAYSTACK_PUBLIC_KEY = os.environ.get(
+    'PAYSTACK_PUBLIC_KEY',
+    'pk_test_f6de2516f0f131877c2e4f6e4c0fce3f9d85d5ff'
+)
+PAYSTACK_SECRET_KEY = os.environ.get(
+    'PAYSTACK_SECRET_KEY',
+    'sk_test_f0a8b2ee5dc0776e8629b4bb5a81b5cab6173ca5'
+)
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

@@ -1,15 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { ToastContainer, toast } from 'react-toastify';
+import { FiAlertCircle, FiLoader } from 'react-icons/fi';
 import { fetchBootstrap } from './services/api';
-import Navbar from './components/Navbar';
-import ImmersiveHero from './components/ImmersiveHero';
-import FoodCatalog from './components/FoodCatalog';
-import CartDrawer from './components/CartDrawer';
-import CheckoutModal from './components/CheckoutModal';
-import OrderSuccessModal from './components/OrderSuccessModal';
-import HelpWidget from './components/HelpWidget';
-import AboutSection from './components/AboutSection';
-import Footer from './components/Footer';
-import AdminPortal from './components/AdminPortal';
+import SiteHeader from './components/SiteHeader';
+import StorefrontPage from './pages/StorefrontPage';
+import ManageSitePage from './pages/ManageSitePage';
+import 'react-toastify/dist/ReactToastify.css';
 import './App.css';
 
 export default function App() {
@@ -17,7 +13,6 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Cart state with persistence
   const [cartItems, setCartItems] = useState(() => {
     try {
       const saved = localStorage.getItem('cp_cart_items');
@@ -27,38 +22,35 @@ export default function App() {
     }
   });
 
-  // UI state
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState('All Dishes');
 
-  // Navigation view: 'store' or 'admin'
   const [currentView, setCurrentView] = useState(() => {
-    return window.location.pathname.includes('manage-site') || window.location.hash.includes('admin')
+    return window.location.pathname.includes('manage-site') ||
+      window.location.hash.includes('admin')
       ? 'admin'
       : 'store';
   });
 
-  // Sync cart with localStorage
   useEffect(() => {
     localStorage.setItem('cp_cart_items', JSON.stringify(cartItems));
   }, [cartItems]);
 
-  // URL route change listener
   useEffect(() => {
-    const handleLocationChange = () => {
-      const isAdmin =
+    const handleRouteChange = () => {
+      const isAdminRoute =
         window.location.pathname.includes('manage-site') ||
         window.location.hash.includes('admin');
-      setCurrentView(isAdmin ? 'admin' : 'store');
+      setCurrentView(isAdminRoute ? 'admin' : 'store');
     };
 
-    window.addEventListener('popstate', handleLocationChange);
-    window.addEventListener('hashchange', handleLocationChange);
+    window.addEventListener('popstate', handleRouteChange);
+    window.addEventListener('hashchange', handleRouteChange);
     return () => {
-      window.removeEventListener('popstate', handleLocationChange);
-      window.removeEventListener('hashchange', handleLocationChange);
+      window.removeEventListener('popstate', handleRouteChange);
+      window.removeEventListener('hashchange', handleRouteChange);
     };
   }, []);
 
@@ -74,86 +66,150 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Load bootstrap data from API
-  const loadData = async () => {
+  const loadStoreBootstrap = async () => {
     try {
       const data = await fetchBootstrap();
       setBootstrapData(data);
       setError(null);
-    } catch (err) {
-      console.error('Failed to load store data:', err);
-      setError('Unable to reach the kitchen servers. Please make sure the backend is active.');
+    } catch {
+      setError(
+        'Unable to connect to the kitchen service. Please verify the backend server is running.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    const syncBootstrap = () => {
+      fetchBootstrap()
+        .then((data) => {
+          if (!active) return;
+          setBootstrapData(data);
+          setError(null);
+        })
+        .catch(() => {
+          if (!active) return;
+          setError(
+            'Unable to connect to the kitchen service. Please verify the backend server is running.'
+          );
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+
+    syncBootstrap();
+
+    const handleStorageSync = (e) => {
+      if (!e || e.key === 'cp_store_sync_ts') {
+        syncBootstrap();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncBootstrap();
+      }
+    };
+
+    let bc = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('cp_store_sync');
+        bc.onmessage = () => syncBootstrap();
+      }
+    } catch {
+      // ignore BroadcastChannel unsupported
+    }
+
+    window.addEventListener('cp-store-sync', syncBootstrap);
+    window.addEventListener('storage', handleStorageSync);
+    window.addEventListener('focus', syncBootstrap);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    const pollInterval = setInterval(syncBootstrap, 8000);
+
+    return () => {
+      active = false;
+      clearInterval(pollInterval);
+      window.removeEventListener('cp-store-sync', syncBootstrap);
+      window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener('focus', syncBootstrap);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (bc) bc.close();
+    };
   }, []);
 
-  // Cart operations
   const handleAddToCart = (dish, quantity = 1) => {
     setCartItems((prev) => {
-      const existingIdx = prev.findIndex((it) => it.dish.id === dish.id);
-      if (existingIdx >= 0) {
-        const copy = [...prev];
-        copy[existingIdx].quantity += quantity;
-        return copy;
+      const existingIndex = prev.findIndex((item) => item.dish.id === dish.id);
+      if (existingIndex >= 0) {
+        const updated = [...prev];
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: updated[existingIndex].quantity + quantity,
+        };
+        return updated;
       }
       return [...prev, { dish, quantity, note: '' }];
     });
+    toast.success(`Added ${quantity}x ${dish.name} to your bag.`);
     setIsCartOpen(true);
   };
 
-  const handleUpdateCartQty = (dishId, newQty) => {
-    if (newQty <= 0) {
+  const handleUpdateCartQty = (dishId, nextQty) => {
+    if (nextQty <= 0) {
       handleRemoveCartItem(dishId);
       return;
     }
     setCartItems((prev) =>
-      prev.map((it) => (it.dish.id === dishId ? { ...it, quantity: newQty } : it))
+      prev.map((item) =>
+        item.dish.id === dishId ? { ...item, quantity: nextQty } : item
+      )
     );
   };
 
   const handleUpdateCartNote = (dishId, note) => {
     setCartItems((prev) =>
-      prev.map((it) => (it.dish.id === dishId ? { ...it, note } : it))
+      prev.map((item) => (item.dish.id === dishId ? { ...item, note } : item))
     );
   };
 
   const handleRemoveCartItem = (dishId) => {
-    setCartItems((prev) => prev.filter((it) => it.dish.id !== dishId));
+    setCartItems((prev) => prev.filter((item) => item.dish.id !== dishId));
   };
 
-  const handleClearCart = () => {
-    setCartItems([]);
-  };
+  const totalCartCount = cartItems.reduce(
+    (sum, item) => sum + item.quantity,
+    0
+  );
 
-  const totalCartCount = cartItems.reduce((acc, it) => acc + it.quantity, 0);
-
-  // If loading initially
   if (loading) {
     return (
-      <div className="app-loading-screen">
-        <div className="flame-loading-spinner">
-          <span className="spinner-flame">🌶️</span>
+      <div className="app-state-screen">
+        <div className="app-state-card">
+          <FiLoader className="app-state-icon is-spinning" aria-hidden="true" />
+          <h1 className="app-state-title">Chilies &amp; Pepperoni</h1>
+          <p className="app-state-desc">Loading today’s menu and kitchen status...</p>
         </div>
-        <h2 className="loading-title">CHILIES &amp; PEPPERONI</h2>
-        <p className="loading-sub">Igniting kitchen burners &amp; preparing fresh recipes...</p>
       </div>
     );
   }
 
-  // If API error
   if (error && !bootstrapData) {
     return (
-      <div className="app-error-screen">
-        <div className="error-card">
-          <span className="error-icon">⚠️</span>
-          <h2>Kitchen Connection Notice</h2>
-          <p>{error}</p>
-          <button type="button" className="btn-primary" onClick={loadData}>
+      <div className="app-state-screen">
+        <div className="app-state-card">
+          <FiAlertCircle className="app-state-icon" aria-hidden="true" />
+          <h1 className="app-state-title">Service Unavailable</h1>
+          <p className="app-state-desc">{error}</p>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={loadStoreBootstrap}
+          >
             Retry Connection
           </button>
         </div>
@@ -167,102 +223,75 @@ export default function App() {
     categories = [],
     delivery_places = [],
     delivery_town_fees = {},
-    promo_banners = []
+    promo_banners = [],
+    riders = [],
   } = bootstrapData || {};
 
   return (
-    <div className="app-shell">
-      {/* Top Navbar */}
-      <Navbar
-        settings={settings}
-        cartCount={totalCartCount}
-        onOpenCart={() => setIsCartOpen(true)}
-        onNavigateAdmin={navigateToAdmin}
-        currentView={currentView}
-      />
+    <div className={`app-root ${currentView === 'admin' ? 'is-admin-shell' : ''}`}>
+      {currentView === 'store' && (
+        <SiteHeader
+          settings={settings}
+          cartCount={totalCartCount}
+          onOpenCart={() => setIsCartOpen(true)}
+          onNavigateAdmin={navigateToAdmin}
+          onNavigateStore={navigateToStore}
+          currentView={currentView}
+        />
+      )}
 
-      {/* Main Switch: Admin Portal vs Storefront */}
       {currentView === 'admin' ? (
-        <AdminPortal
+        <ManageSitePage
           settings={settings}
           foodItems={food_items}
           categories={categories}
           deliveryPlaces={delivery_places}
           deliveryTownFees={delivery_town_fees}
-          onRefreshData={loadData}
+          riders={riders}
+          onRefreshData={loadStoreBootstrap}
           onExitAdmin={navigateToStore}
         />
       ) : (
-        <main className="storefront-main">
-          {/* Immersive Scroll Hero Section with 198 Frames */}
-          <ImmersiveHero
-            settings={settings}
-            onExploreMenu={() => {
-              const el = document.getElementById('menu');
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
-            }}
-          />
-
-          {/* Menu Catalog & Dish Filtering */}
-          <FoodCatalog
-            dishes={food_items}
-            categories={categories}
-            promoBanners={promo_banners}
-            settings={settings}
-            onAddToCart={handleAddToCart}
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-          />
-
-          {/* Brand Story & Philosophy */}
-          <AboutSection settings={settings} />
-
-          {/* Interactive Help Assistant */}
-          <HelpWidget settings={settings} />
-
-          {/* Footer */}
-          <Footer
-            settings={settings}
-            onNavigateAdmin={navigateToAdmin}
-          />
-        </main>
+        <StorefrontPage
+          settings={settings}
+          foodItems={food_items}
+          categories={categories}
+          deliveryPlaces={delivery_places}
+          deliveryTownFees={delivery_town_fees}
+          promoBanners={promo_banners}
+          cartItems={cartItems}
+          isCartOpen={isCartOpen}
+          onCloseCart={() => setIsCartOpen(false)}
+          onAddToCart={handleAddToCart}
+          onUpdateCartQty={handleUpdateCartQty}
+          onUpdateCartNote={handleUpdateCartNote}
+          onRemoveCartItem={handleRemoveCartItem}
+          isCheckoutOpen={isCheckoutOpen}
+          onOpenCheckout={() => {
+            setIsCartOpen(false);
+            setIsCheckoutOpen(true);
+          }}
+          onCloseCheckout={() => setIsCheckoutOpen(false)}
+          confirmedOrder={confirmedOrder}
+          onOrderSuccess={(order) => {
+            setIsCheckoutOpen(false);
+            setConfirmedOrder(order);
+            setCartItems([]);
+          }}
+          onDismissOrderSuccess={() => setConfirmedOrder(null)}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          onNavigateAdmin={navigateToAdmin}
+        />
       )}
 
-      {/* Slide-over Bag Drawer */}
-      <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        cartItems={cartItems}
-        onUpdateQty={handleUpdateCartQty}
-        onUpdateNote={handleUpdateCartNote}
-        onRemoveItem={handleRemoveCartItem}
-        onProceedToCheckout={() => {
-          setIsCartOpen(false);
-          setIsCheckoutOpen(true);
-        }}
-        isOrderingOpen={settings?.is_ordering_open ?? true}
-      />
-
-      {/* Checkout Modal with Dynamic Zone Pricing */}
-      <CheckoutModal
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        cartItems={cartItems}
-        settings={settings}
-        deliveryPlaces={delivery_places}
-        deliveryTownFees={delivery_town_fees}
-        onOrderSuccess={(order) => {
-          setIsCheckoutOpen(false);
-          setConfirmedOrder(order);
-          handleClearCart();
-        }}
-      />
-
-      {/* Order Confirmation Screen */}
-      <OrderSuccessModal
-        order={confirmedOrder}
-        settings={settings}
-        onClose={() => setConfirmedOrder(null)}
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        closeOnClick
+        pauseOnFocusLoss
+        draggable
       />
     </div>
   );

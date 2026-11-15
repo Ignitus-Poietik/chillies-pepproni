@@ -1,108 +1,113 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { FiPlus, FiMinus, FiCheck, FiShoppingBag } from 'react-icons/fi';
+import './DishCard.css';
+
+const FALLBACK_DISH_IMAGE =
+  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1400&auto=format&fit=crop&q=92&sharp=15';
+
+function sharpenImageUrl(url) {
+  if (!url) return FALLBACK_DISH_IMAGE;
+  if (url.includes('images.unsplash.com')) {
+    return `${url.split('?')[0]}?w=1400&auto=format&fit=crop&q=92&sharp=15`;
+  }
+  return url;
+}
 
 export default function DishCard({ dish, isOrderingOpen, onAddToCart }) {
-  const [qty, setQty] = useState(1);
-  const [imgError, setImgError] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const [imageFailed, setImageFailed] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
-  const fallbackImage =
-    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80';
+  const canOrder = dish.is_available && isOrderingOpen;
 
   const handleAdd = () => {
-    if (!dish.is_available || !isOrderingOpen) return;
-    onAddToCart(dish, qty);
+    if (!canOrder) return;
+    onAddToCart(dish, quantity);
     setJustAdded(true);
-    setTimeout(() => setJustAdded(false), 900);
-  };
-
-  const getBadgeClass = (badge) => {
-    if (!badge) return '';
-    const b = badge.toLowerCase();
-    if (b.includes('hot') || b.includes('chili') || b.includes('extra')) return 'badge-extra-hot';
-    if (b.includes('best') || b.includes('seller')) return 'badge-best-seller';
-    if (b.includes('chef')) return 'badge-chef-choice';
-    return 'badge-special';
+    setTimeout(() => setJustAdded(false), 1000);
   };
 
   return (
-    <article className={`dish-card ${!dish.is_available ? 'dish-sold-out' : ''}`}>
-      <div className="dish-image-wrapper">
+    <article className={`dish ${!dish.is_available ? 'is-sold-out' : ''}`}>
+      <div className="dish-photo">
         <img
-          src={imgError || !dish.image_url ? fallbackImage : dish.image_url}
+          src={imageFailed ? FALLBACK_DISH_IMAGE : sharpenImageUrl(dish.image_url)}
           alt={dish.name}
-          className="dish-image"
-          onError={() => setImgError(true)}
+          className="dish-img"
+          onError={() => setImageFailed(true)}
           loading="lazy"
+          decoding="async"
         />
 
-        {dish.badge && (
-          <span className={`dish-badge ${getBadgeClass(dish.badge)}`}>
-            {dish.badge}
-          </span>
-        )}
+        {dish.badge && <span className="dish-badge">{dish.badge}</span>}
 
-        <div className="dish-availability-tag">
-          {dish.is_available ? (
-            <span className="avail-pill avail-yes">Available</span>
-          ) : (
-            <span className="avail-pill avail-no">Sold Out</span>
-          )}
-        </div>
+        {!dish.is_available && (
+          <span className="dish-sold-out-tag">Sold Out</span>
+        )}
       </div>
 
-      <div className="dish-content">
-        <div className="dish-meta">
-          <span className="dish-category-label">{dish.category}</span>
+      <div className="dish-body">
+        <div className="dish-meta-row">
+          <span className="dish-category">{dish.category}</span>
           <span className="dish-portion">{dish.portion_size}</span>
         </div>
 
         <h3 className="dish-name">{dish.name}</h3>
-
         <p className="dish-desc">{dish.description}</p>
 
         <div className="dish-footer">
-          <div className="dish-price-group">
-            <span className="price-currency">GHS</span>
-            <span className="price-amount">{parseFloat(dish.price_ghs).toFixed(2)}</span>
+          <div className="dish-price-wrap">
+            <span className="dish-currency">GHS</span>
+            <span className="dish-price">
+              {parseFloat(dish.price_ghs).toFixed(2)}
+            </span>
           </div>
 
-          <div className="dish-actions">
-            {dish.is_available && isOrderingOpen ? (
-              <div className="action-row">
-                <div className="qty-picker">
-                  <button
-                    type="button"
-                    className="qty-btn"
-                    onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    aria-label="Decrease quantity"
-                  >
-                    -
-                  </button>
-                  <span className="qty-display">{qty}</span>
-                  <button
-                    type="button"
-                    className="qty-btn"
-                    onClick={() => setQty((q) => q + 1)}
-                    aria-label="Increase quantity"
-                  >
-                    +
-                  </button>
-                </div>
-
+          {canOrder ? (
+            <div className="dish-controls">
+              <div className="dish-stepper" aria-label="Select quantity">
                 <button
                   type="button"
-                  className={`btn-add-to-bag ${justAdded ? 'added-success' : ''}`}
-                  onClick={handleAdd}
+                  className="dish-stepper-btn"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  aria-label="Decrease quantity"
                 >
-                  {justAdded ? '✓ Added!' : '+ Add to Bag'}
+                  <FiMinus aria-hidden="true" />
+                </button>
+                <span className="dish-stepper-qty">{quantity}</span>
+                <button
+                  type="button"
+                  className="dish-stepper-btn"
+                  onClick={() => setQuantity((q) => q + 1)}
+                  aria-label="Increase quantity"
+                >
+                  <FiPlus aria-hidden="true" />
                 </button>
               </div>
-            ) : (
-              <button type="button" className="btn-disabled" disabled>
-                {!dish.is_available ? 'Sold Out' : 'Kitchen Resting'}
+
+              <button
+                type="button"
+                className={`dish-add ${justAdded ? 'is-added' : ''}`}
+                onClick={handleAdd}
+              >
+                {justAdded ? (
+                  <>
+                    <FiCheck aria-hidden="true" />
+                    <span>Added</span>
+                  </>
+                ) : (
+                  <>
+                    <FiShoppingBag aria-hidden="true" />
+                    <span>Add</span>
+                  </>
+                )}
               </button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <button type="button" className="dish-disabled-btn" disabled>
+              {!dish.is_available ? 'Sold Out' : 'Paused'}
+            </button>
+          )}
         </div>
       </div>
     </article>

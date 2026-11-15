@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import RestaurantSettings, FoodItem, PromoBanner, Order, OrderItem
+from .models import RestaurantSettings, FoodItem, Rider, PromoBanner, Order, OrderItem
 
 
 class OrderItemInline(admin.TabularInline):
@@ -19,6 +19,13 @@ class FoodItemAdmin(admin.ModelAdmin):
     search_fields = ('name', 'description')
 
 
+@admin.register(Rider)
+class RiderAdmin(admin.ModelAdmin):
+    list_display = ('name', 'phone', 'vehicle_type', 'vehicle_number', 'assigned_zone', 'status', 'is_active')
+    list_filter = ('vehicle_type', 'status', 'is_active')
+    search_fields = ('name', 'phone', 'vehicle_number', 'assigned_zone')
+
+
 @admin.register(PromoBanner)
 class PromoBannerAdmin(admin.ModelAdmin):
     list_display = ('title', 'badge_text', 'is_active', 'sort_order')
@@ -26,7 +33,11 @@ class PromoBannerAdmin(admin.ModelAdmin):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ('order_reference', 'customer_full_name', 'customer_phone', 'fulfillment_type', 'total_ghs', 'payment_status', 'order_status', 'created_at')
+    list_display = (
+        'order_reference', 'customer_full_name', 'customer_phone',
+        'fulfillment_type', 'assigned_rider', 'total_ghs',
+        'payment_status', 'order_status', 'created_at'
+    )
     list_filter = ('payment_status', 'order_status', 'fulfillment_type')
     search_fields = ('order_reference', 'customer_full_name', 'customer_phone', 'customer_email')
     inlines = [OrderItemInline]

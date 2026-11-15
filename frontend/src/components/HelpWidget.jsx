@@ -1,124 +1,133 @@
-import React, { useState } from 'react';
+﻿import { useState } from 'react';
+import { FiMessageCircle, FiX, FiSend } from 'react-icons/fi';
 import { askAssistant } from '../services/api';
+import './HelpWidget.css';
+
+const QUICK_TOPICS = [
+  'Opening hours',
+  'What is popular?',
+  'How spicy is it?',
+  'Where do you deliver?',
+];
 
 export default function HelpWidget({ settings }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
       sender: 'bot',
-      text: '🌶️ Akwaaba! I am the Chilies & Pepperoni Assistant. How can I help you savor the heat today?'
-    }
+      text: 'Hi. Ask about the menu, how hot things are, delivery areas or opening hours. For anything else, call or WhatsApp us.',
+    },
   ]);
-  const [inputVal, setInputVal] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [inputText, setInputText] = useState('');
+  const [isSending, setIsSending] = useState(false);
 
-  const quickQuestions = [
-    'What are your opening hours?',
-    'What are your top dishes?',
-    'How spicy is the food?',
-    'Where do you deliver in Accra?'
-  ];
+  const handleSendMessage = async (presetTopic) => {
+    const query = (presetTopic || inputText).trim();
+    if (!query) return;
 
-  const handleSend = async (msgText) => {
-    const textToSend = msgText || inputVal;
-    if (!textToSend.trim()) return;
-
-    const userMessage = { sender: 'user', text: textToSend };
-    setMessages((prev) => [...prev, userMessage]);
-    if (!msgText) setInputVal('');
-    setIsLoading(true);
+    setMessages((prev) => [...prev, { sender: 'user', text: query }]);
+    if (!presetTopic) setInputText('');
+    setIsSending(true);
 
     try {
-      const res = await askAssistant(textToSend);
-      setMessages((prev) => [...prev, { sender: 'bot', text: res.reply }]);
-    } catch (err) {
+      const data = await askAssistant(query);
+      setMessages((prev) => [...prev, { sender: 'bot', text: data.reply }]);
+    } catch {
       setMessages((prev) => [
         ...prev,
-        { sender: 'bot', text: 'Sorry, I had trouble answering. You can WhatsApp us anytime at ' + (settings?.whatsapp_number || '+233501234567') }
+        {
+          sender: 'bot',
+          text: `For direct assistance, please call or WhatsApp our kitchen desk at ${
+            settings?.phone_number || '+233 50 123 4567'
+          }.`,
+        },
       ]);
     } finally {
-      setIsLoading(false);
+      setIsSending(false);
     }
   };
 
   return (
-    <div className="help-widget-container">
+    <div className="help-widget">
       {isOpen && (
-        <div className="help-chat-card">
-          <div className="help-chat-header">
-            <div className="help-bot-avatar">🌶️</div>
-            <div className="help-header-texts">
-              <span className="help-bot-name">Kitchen Assistant</span>
-              <span className="help-bot-status">🟢 Online • Instant Answers</span>
+        <div className="help-widget-panel" role="dialog" aria-label="Kitchen inquiry assistant">
+          <div className="help-widget-header">
+            <div className="help-widget-header-info">
+              <div>
+                <span className="help-widget-header-title">Ask us</span>
+                <span className="help-widget-header-sub">Usually quick replies</span>
+              </div>
             </div>
             <button
               type="button"
-              className="help-close-btn"
+              className="help-widget-close"
               onClick={() => setIsOpen(false)}
+              aria-label="Close kitchen assistant"
             >
-              ✕
+              <FiX aria-hidden="true" />
             </button>
           </div>
 
-          <div className="help-messages-scroll">
-            {messages.map((m, idx) => (
+          <div className="help-widget-messages">
+            {messages.map((msg, index) => (
               <div
-                key={idx}
-                className={`chat-bubble ${m.sender === 'user' ? 'bubble-user' : 'bubble-bot'}`}
+                key={index}
+                className={`help-message ${msg.sender === 'user' ? 'is-user' : 'is-bot'}`}
               >
-                {m.text}
+                {msg.text}
               </div>
             ))}
-            {isLoading && (
-              <div className="chat-bubble bubble-bot typing-indicator">
-                <span>•</span><span>•</span><span>•</span>
-              </div>
+            {isSending && (
+              <div className="help-message is-bot">One sec...</div>
             )}
           </div>
 
-          {/* Quick FAQ prompts */}
-          <div className="quick-prompts-row">
-            {quickQuestions.map((q, i) => (
+          <div className="help-widget-topics">
+            {QUICK_TOPICS.map((topic) => (
               <button
-                key={i}
+                key={topic}
                 type="button"
-                className="quick-prompt-pill"
-                onClick={() => handleSend(q)}
+                className="help-topic-btn"
+                onClick={() => handleSendMessage(topic)}
               >
-                {q}
+                {topic}
               </button>
             ))}
           </div>
 
           <form
-            className="help-input-form"
+            className="help-widget-form"
             onSubmit={(e) => {
               e.preventDefault();
-              handleSend();
+              handleSendMessage();
             }}
           >
             <input
               type="text"
-              placeholder="Ask about spices, delivery, menu..."
-              value={inputVal}
-              onChange={(e) => setInputVal(e.target.value)}
+              className="help-widget-input"
+              placeholder="Ask a question..."
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
             />
-            <button type="submit" disabled={isLoading || !inputVal.trim()}>
-              ➤
+            <button
+              type="submit"
+              className="help-widget-send"
+              disabled={isSending || !inputText.trim()}
+              aria-label="Send question"
+            >
+              <FiSend aria-hidden="true" />
             </button>
           </form>
         </div>
       )}
 
-      {/* Floating launcher button */}
       <button
         type="button"
-        className="help-floating-btn"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label="Open assistance chat"
+        className="help-widget-trigger"
+        onClick={() => setIsOpen((prev) => !prev)}
       >
-        <span className="floating-icon">💬</span>
-        <span className="floating-label">Need Help?</span>
+        <FiMessageCircle aria-hidden="true" />
+        <span>Questions?</span>
       </button>
     </div>
   );

@@ -1,37 +1,60 @@
 :root {
-  --color-bg: #090a0f;
-  --color-surface: #12141c;
-  --color-surface-hover: #1b1d28;
-  --color-surface-elevated: #222533;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-bright: rgba(255, 255, 255, 0.16);
+  /* Main Colors: Crisp White & Vibrant Red */
+  --color-bg: #ffffff;
+  --color-bg-alt: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f5f9;
+  --color-surface-strong: #e2e8f0;
 
-  --color-flame: #e11d48;
-  --color-flame-dark: #be123c;
-  --color-flame-bright: #fb7185;
-  --color-amber: #f59e0b;
-  --color-amber-bright: #fbbf24;
-  --color-green: #10b981;
-  --color-green-dark: #059669;
+  --color-chili: #dc2626;
+  --color-chili-dark: #b91c1c;
+  --color-chili-soft: #fef2f2;
+  --color-chili-border: #fecaca;
 
-  --color-text-main: #f8fafc;
-  --color-text-muted: #94a3b8;
+  /* Tertiary Colors: Warm Orange-Brown */
+  --color-tertiary: #c25e1a;
+  --color-tertiary-dark: #9a420c;
+  --color-tertiary-soft: #fff7ed;
+  --color-tertiary-border: #fed7aa;
+  --color-ochre: #c25e1a;
+  --color-ochre-soft: #fff7ed;
+  --color-pepper: #d97706;
+
+  /* Status & Contrast Colors */
+  --color-herb: #15803d;
+  --color-herb-soft: #f0fdf4;
+  --color-espresso: #0f172a;
+  --color-espresso-deep: #090d16;
+
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+
+  --color-text-main: #0f172a;
+  --color-text-muted: #475569;
   --color-text-subtle: #64748b;
+  --color-text-inverse: #ffffff;
 
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --radius-sm: 6px;
-  --radius-md: 10px;
+  /* Modern SaaS Typography */
+  --font-display: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: var(--font-display);
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* SaaS Radii & Shadows */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-full: 9999px;
+  --radius-pill: 9999px;
 
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.6);
-  --shadow-flame: 0 0 25px rgba(225, 29, 72, 0.35);
+  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --shadow-modal: 0 24px 60px -12px rgba(15, 23, 42, 0.24);
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -40,13 +63,14 @@
 html {
   scroll-behavior: smooth;
   font-size: 16px;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   font-family: var(--font-sans);
   background-color: var(--color-bg);
   color: var(--color-text-main);
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -57,7 +81,10 @@ a {
   text-decoration: none;
 }
 
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
@@ -68,18 +95,88 @@ img {
   display: block;
 }
 
-/* Custom Scrollbar */
+/* Shared SaaS Button Primitives */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: var(--color-chili);
+  color: #ffffff;
+  border: 1px solid var(--color-chili);
+  border-radius: var(--radius-sm);
+  padding: 11px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.2);
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--color-chili-dark);
+  border-color: var(--color-chili-dark);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.26);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #ffffff;
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 18px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-chili);
+  color: var(--color-chili);
+}
+
+/* React Toastify Customization */
+.Toastify__toast-container {
+  z-index: 9999;
+}
+
+.Toastify__toast {
+  font-family: var(--font-sans);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text-main);
+  background: var(--color-surface);
+}
+
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
+
 ::-webkit-scrollbar-track {
-  background: var(--color-bg);
+  background: var(--color-bg-alt);
 }
+
 ::-webkit-scrollbar-thumb {
-  background: var(--color-surface-elevated);
-  border-radius: var(--radius-full);
+  background: #cbd5e1;
+  border-radius: 4px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-flame);
+  background: var(--color-chili);
 }

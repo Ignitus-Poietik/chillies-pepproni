@@ -1,0 +1,220 @@
+.dish {
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-subtle);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.dish:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-chili-border);
+  box-shadow: var(--shadow-card);
+}
+
+.dish.is-sold-out {
+  opacity: 0.68;
+}
+
+.dish-photo {
+  position: relative;
+  aspect-ratio: 16 / 11;
+  background-color: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.dish-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.04) saturate(1.05);
+  image-rendering: -webkit-optimize-contrast;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition: transform 0.45s ease;
+}
+
+.dish:hover .dish-img {
+  transform: scale(1.04) translateZ(0);
+}
+
+.dish-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background-color: var(--color-tertiary);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.dish-sold-out-tag {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background-color: var(--color-chili);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.dish-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+}
+
+.dish-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  margin-bottom: 6px;
+}
+
+.dish-category {
+  font-weight: 700;
+  color: var(--color-tertiary);
+}
+
+.dish-portion {
+  color: var(--color-text-subtle);
+  font-weight: 500;
+}
+
+.dish-name {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--color-text-main);
+  margin-bottom: 8px;
+}
+
+.dish-desc {
+  flex: 1;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+  margin-bottom: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dish-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.dish-price-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dish-currency {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-text-subtle);
+}
+
+.dish-price {
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+}
+
+.dish-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dish-stepper {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.dish-stepper-btn {
+  width: 28px;
+  height: 32px;
+  background: none;
+  border: none;
+  color: var(--color-text-main);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.dish-stepper-btn:hover {
+  color: var(--color-chili);
+}
+
+.dish-stepper-qty {
+  min-width: 22px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.dish-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--color-chili);
+  color: #ffffff;
+  border: 1px solid var(--color-chili);
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  height: 34px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.dish-add:hover {
+  background-color: var(--color-chili-dark);
+  border-color: var(--color-chili-dark);
+}
+
+.dish-add.is-added {
+  background-color: var(--color-herb);
+  border-color: var(--color-herb);
+}
+
+.dish-disabled-btn {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: not-allowed;
+}

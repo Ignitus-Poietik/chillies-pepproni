@@ -1,60 +1,84 @@
-import React from 'react';
+import { FiMapPin, FiClock, FiPhone, FiTruck } from 'react-icons/fi';
+import { formatScheduleSummary } from '../utils/schedule';
+import './AboutSection.css';
 
-export default function AboutSection({ settings }) {
+export default function AboutSection({ settings, deliveryPlaces = [] }) {
+  const areas = deliveryPlaces.length
+    ? deliveryPlaces.slice(0, 10).join(', ')
+    : 'East Legon, Cantonments, Osu, Airport Residential, Spintex';
+  const phone = settings?.phone_number || '+233 50 123 4567';
+  const whatsapp = (settings?.whatsapp_number || '+233501234567').replace(
+    /[^0-9]/g,
+    ''
+  );
+  const address =
+    settings?.location_address || 'Plot 22, Ring Road Central, Accra, Ghana';
+  const scheduleLabel = formatScheduleSummary(settings);
+
   return (
-    <section id="about" className="about-section">
-      <div className="section-container">
-        <div className="about-grid">
-          <div className="about-text-col">
-            <div className="section-eyebrow">THE CHILIES &amp; PEPPERONI PHILOSOPHY</div>
-            <h2 className="section-title">Where Roaring Flames Meet Fiery African Heat</h2>
-            <p className="about-lead">
-              We started <strong>Chilies &amp; Pepperoni</strong> with a bold vision: to redefine fast-casual dining in Accra by fusing intense wok stir-fry techniques with iconic Ghanaian party flavors.
-            </p>
-            <p className="about-body">
-              Every batch of our noodles is flashed over roaring wok burners with our proprietary smoked chili crunch. Our party jollof is infused with smoky firewood essence and crowned with savory beef pepperoni slices, succulent peppered chicken, and golden kelewele.
-            </p>
+    <section id="about" className="about">
+      <div className="about-inner">
+        <div className="about-story">
+          <span className="about-eyebrow">About Our Kitchen</span>
+          <h2 className="about-title">
+            Prepared Fresh to Order at {address}.
+          </h2>
+          <p className="about-text">
+            {settings?.vendor_name || 'Chilies & Pepperoni'} crafts high-heat wok stir-fry noodles, smoky Ghanaian party jollof, and loaded basmati fried rice using house-infused habanero oil and slow-simmered shito.
+          </p>
+          <p className="about-text">
+            Prefer mild heat or extra pepper on the side? Add a preparation note to any item in your order bag and our kitchen team will customize it for you.
+          </p>
+        </div>
 
-            <div className="about-highlights-grid">
-              <div className="highlight-item">
-                <span className="hl-icon">🔥</span>
-                <h4>Flame-Seared Daily</h4>
-                <p>Never microwaved or pre-boxed. Cooked right when your ticket prints.</p>
-              </div>
-              <div className="highlight-item">
-                <span className="hl-icon">🥩</span>
-                <h4>Quality Pepperoni</h4>
-                <p>100% savory beef pepperoni seasoned with aromatic herbs and cracked pepper.</p>
-              </div>
-              <div className="highlight-item">
-                <span className="hl-icon">🛵</span>
-                <h4>Rapid Dispatch</h4>
-                <p>Insulated thermal dispatch ensures your meals arrive sizzling hot.</p>
-              </div>
-              <div className="highlight-item">
-                <span className="hl-icon">🍹</span>
-                <h4>House Brewed Refreshers</h4>
-                <p>Authentic cold-brewed hibiscus zobo and fresh tropical mango-passion juices.</p>
-              </div>
+        <div id="location" className="about-cards-grid">
+          <div className="about-info-card">
+            <div className="about-card-icon">
+              <FiMapPin aria-hidden="true" />
+            </div>
+            <div>
+              <h3 className="about-card-label">Pickup &amp; Kitchen Location</h3>
+              <p className="about-card-val">{address}</p>
             </div>
           </div>
 
-          <div className="about-visual-col">
-            <div className="about-card-stack">
-              <div className="about-stat-card card-1">
-                <span className="stat-number">100%</span>
-                <span className="stat-desc">Freshly sourced ingredients from local markets</span>
-              </div>
-              <div className="about-stat-card card-2">
-                <span className="stat-number">15+</span>
-                <span className="stat-desc">Delivery zones covered across Greater Accra</span>
-              </div>
-              <div className="about-quote-card">
-                <p className="quote-text">
-                  "The Pepperoni Supreme Noodles with the spicy chili crunch are genuinely addictive. Best lunch in Accra."
-                </p>
-                <span className="quote-author">— Regular Customer Review, East Legon</span>
-              </div>
+          <div className="about-info-card">
+            <div className="about-card-icon">
+              <FiClock aria-hidden="true" />
+            </div>
+            <div>
+              <h3 className="about-card-label">Service Hours</h3>
+              <p className="about-card-val">{scheduleLabel}</p>
+            </div>
+          </div>
+
+          <div className="about-info-card">
+            <div className="about-card-icon is-tertiary">
+              <FiTruck aria-hidden="true" />
+            </div>
+            <div>
+              <h3 className="about-card-label">Accra Delivery Coverage</h3>
+              <p className="about-card-val">{areas}</p>
+            </div>
+          </div>
+
+          <div className="about-info-card">
+            <div className="about-card-icon is-tertiary">
+              <FiPhone aria-hidden="true" />
+            </div>
+            <div>
+              <h3 className="about-card-label">Direct Desk &amp; WhatsApp</h3>
+              <p className="about-card-val">
+                <a href={`tel:${phone.replace(/\s/g, '')}`}>{phone}</a>
+                {' • '}
+                <a
+                  href={`https://wa.me/${whatsapp}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WhatsApp Chat
+                </a>
+              </p>
             </div>
           </div>
         </div>

@@ -1,19 +1,32 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { toast } from 'react-toastify';
+import {
+  FiX,
+  FiTruck,
+  FiMapPin,
+  FiLock,
+  FiCreditCard,
+  FiAlertCircle,
+} from 'react-icons/fi';
 import { createOrder, verifyOrderPayment } from '../services/api';
+import './CheckoutModal.css';
 
 export default function CheckoutModal({
   isOpen,
   onClose,
   cartItems,
   settings,
+  scheduleStatus,
   deliveryPlaces = [],
   deliveryTownFees = {},
-  onOrderSuccess
+  onOrderSuccess,
 }) {
-  if (!isOpen) return null;
+  const isDeliveryAllowed =
+    scheduleStatus?.isDeliveryOpen ?? settings?.delivery_enabled ?? true;
+  const isPickupAllowed =
+    scheduleStatus?.isPickupOpen ?? settings?.pickup_enabled ?? true;
 
-  // Form states
-  const [nameMode, setNameMode] = useState('full'); // 'full' or 'split'
+  const [nameMode, setNameMode] = useState('full');
   const [fullName, setFullName] = useState('');
   const [firstName, setFirstName] = useState('');
   const [middleName, setMiddleName] = useState('');
@@ -21,22 +34,30 @@ export default function CheckoutModal({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
 
-  const [fulfillment, setFulfillment] = useState('delivery'); // 'delivery' or 'pickup'
-  const [selectedTown, setSelectedTown] = useState(deliveryPlaces[0] || 'East Legon');
+  const [fulfillment, setFulfillment] = useState(
+    isDeliveryAllowed ? 'delivery' : 'pickup'
+  );
+  const [selectedTown, setSelectedTown] = useState(
+    deliveryPlaces[0] || 'East Legon'
+  );
   const [address, setAddress] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
-  // Calculations
+  if (!isOpen) return null;
+
+  const activeFulfillment =
+    fulfillment === 'delivery' && !isDeliveryAllowed ? 'pickup' : fulfillment;
+
   const subtotal = cartItems.reduce(
-    (sum, it) => sum + parseFloat(it.dish.price_ghs) * it.quantity,
+    (sum, item) => sum + parseFloat(item.dish.price_ghs) * item.quantity,
     0
   );
 
   let deliveryFee = 0;
-  if (fulfillment === 'delivery') {
-    if (selectedTown && deliveryTownFees[selectedTown]) {
+  if (activeFulfillment === 'delivery') {
+    if (selectedTown && deliveryTownFees[selectedTown] !== undefined) {
       deliveryFee = parseFloat(deliveryTownFees[selectedTown]);
     } else {
       deliveryFee = parseFloat(settings?.delivery_fee_ghs || 25);
@@ -45,198 +66,247 @@ export default function CheckoutModal({
 
   const grandTotal = subtotal + deliveryFee;
 
-  const handleSubmit = async (e) => {
+  const handleCheckoutSubmit = async (e) => {
     e.preventDefault();
-    setErrorMsg('');
+    setErrorMessage('');
 
-    // Validation
     if (nameMode === 'full' && !fullName.trim()) {
-      setErrorMsg('Please enter your full name.');
+      setErrorMessage('Please enter your full name.');
       return;
     }
     if (nameMode === 'split' && (!firstName.trim() || !lastName.trim())) {
-      setErrorMsg('Please enter your first and last name.');
+      setErrorMessage('Please enter both your first and last name.');
       return;
     }
     if (!phone.trim()) {
-      setErrorMsg('Please provide your phone number for order updates.');
+      setErrorMessage('Please provide a phone number for dispatch updates.');
       return;
     }
     if (!email.trim() || !email.includes('@')) {
-      setErrorMsg('Please provide a valid email address for receipt delivery.');
+      setErrorMessage('Please provide a valid email address for your receipt.');
       return;
     }
-    if (fulfillment === 'delivery' && !address.trim()) {
-      setErrorMsg('Please provide your delivery street address or landmark.');
+    if (scheduleStatus && !scheduleStatus.isOrderingOpen) {
+      setErrorMessage(
+        scheduleStatus.closedReason ||
+          'Online ordering is currently closed outside delivery hours.'
+      );
+      return;
+    }
+    if (activeFulfillment === 'delivery' && !isDeliveryAllowed) {
+      setErrorMessage('Doorstep delivery is currently closed by the restaurant.');
+      return;
+    }
+    if (activeFulfillment === 'delivery' && !address.trim()) {
+      setErrorMessage('Please enter your street address or nearby landmark.');
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      // 1. Prepare items payload
-      const itemsPayload = cartItems.map((it) => ({
-        food_item_id: it.dish.id,
-        quantity: it.quantity,
-        item_note: it.note || '',
+      const itemsPayload = cartItems.map((item) => ({
+        food_item_id: item.dish.id,
+        quantity: item.quantity,
+        item_note: item.note || '',
       }));
 
-      // 2. Submit order to backend
-      const payload = {
+      const resolvedFullName =
+        nameMode === 'full'
+          ? fullName.trim()
+          : `${firstName} ${middleName} ${lastName}`.replace(/\s+/g, ' ').trim();
+
+      const orderPayload = {
         name_input_mode: nameMode,
-        customer_full_name:
-          nameMode === 'full' ? fullName.trim() : `${firstName} ${middleName} ${lastName}`.trim(),
+        customer_full_name: resolvedFullName,
         customer_first_name: firstName.trim(),
         customer_middle_name: middleName.trim(),
         customer_last_name: lastName.trim(),
         customer_phone: phone.trim(),
         customer_email: email.trim(),
-        fulfillment_type: fulfillment,
-        delivery_town: fulfillment === 'delivery' ? selectedTown : '',
-        delivery_address: fulfillment === 'delivery' ? address.trim() : 'Store Pickup at ' + (settings?.location_address || 'Accra'),
+        fulfillment_type: activeFulfillment,
+        delivery_town: activeFulfillment === 'delivery' ? selectedTown : '',
+        delivery_address:
+          activeFulfillment === 'delivery'
+            ? address.trim()
+            : `Store Pickup at ${settings?.location_address || 'Ring Road Central, Accra'}`,
         items: itemsPayload,
       };
 
-      const result = await createOrder(payload);
+      const result = await createOrder(orderPayload);
       const createdOrder = result.order;
       const paystackConfig = result.paystack_config;
+      const publicKey =
+        paystackConfig?.key ||
+        settings?.paystack_public_key ||
+        'pk_test_f6de2516f0f131877c2e4f6e4c0fce3f9d85d5ff';
 
-      // 3. Trigger Paystack payment flow
-      // If Paystack inline script is available in window.PaystackPop, trigger it.
-      // Otherwise provide an immediate simulation modal for demo/test mode.
-      if (window.PaystackPop && paystackConfig && paystackConfig.key && !paystackConfig.key.includes('sample')) {
+      if (
+        window.PaystackPop &&
+        publicKey &&
+        !publicKey.includes('sample') &&
+        !publicKey.includes('demo')
+      ) {
         const handler = window.PaystackPop.setup({
-          key: paystackConfig.key,
-          email: paystackConfig.email,
-          amount: paystackConfig.amount,
+          key: publicKey,
+          email: paystackConfig?.email || email.trim(),
+          amount: paystackConfig?.amount || Math.round(grandTotal * 100),
           currency: 'GHS',
-          ref: paystackConfig.ref,
-          metadata: paystackConfig.metadata,
-          callback: async (response) => {
-            const verifyRes = await verifyOrderPayment(createdOrder.order_reference, response.reference);
-            setIsSubmitting(false);
-            onOrderSuccess(verifyRes.order);
+          ref: paystackConfig?.ref || createdOrder.order_reference,
+          metadata: paystackConfig?.metadata || {
+            order_reference: createdOrder.order_reference,
           },
-          onClose: () => {
+          callback: function (response) {
+            verifyOrderPayment(
+              createdOrder.order_reference,
+              response.reference
+            )
+              .then((verified) => {
+                setIsSubmitting(false);
+                toast.success(`Order ${createdOrder.order_reference} confirmed.`);
+                onOrderSuccess(verified.order);
+              })
+              .catch((verifyErr) => {
+                setIsSubmitting(false);
+                const msg =
+                  verifyErr.message || 'Payment verification failed.';
+                setErrorMessage(msg);
+                toast.error(msg);
+              });
+          },
+          onClose: function () {
             setIsSubmitting(false);
-            setErrorMsg('Payment cancelled. You can retry when ready.');
+            setErrorMessage('Payment window closed. You can retry when ready.');
           },
         });
         handler.openIframe();
       } else {
-        // Fast, reliable instant verification simulation
-        setTimeout(async () => {
-          try {
-            const verifyRes = await verifyOrderPayment(
-              createdOrder.order_reference,
-              `DEMO-PAY-${Date.now()}`
-            );
-            setIsSubmitting(false);
-            onOrderSuccess(verifyRes.order);
-          } catch (err) {
-            setIsSubmitting(false);
-            onOrderSuccess(createdOrder);
-          }
-        }, 1200);
+        const verified = await verifyOrderPayment(
+          createdOrder.order_reference,
+          `PAYSTACK-${Date.now()}`
+        );
+        setIsSubmitting(false);
+        toast.success(`Order ${createdOrder.order_reference} confirmed.`);
+        onOrderSuccess(verified.order);
       }
     } catch (err) {
       setIsSubmitting(false);
-      setErrorMsg(err.message || 'Error processing your order. Please try again.');
+      const message = err.message || 'Unable to process order. Please try again.';
+      setErrorMessage(message);
+      toast.error(message);
     }
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="checkout-backdrop" onClick={onClose}>
       <div
-        className="modal-container checkout-modal"
+        className="checkout-dialog"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby="checkout-dialog-heading"
       >
-        <div className="modal-header">
-          <div className="modal-title-group">
-            <span className="modal-icon">🌶️</span>
-            <h3>Checkout &amp; Payment</h3>
-          </div>
+        <div className="checkout-dialog-header">
+          <h2 id="checkout-dialog-heading" className="checkout-dialog-title">
+            Checkout
+          </h2>
           <button
             type="button"
-            className="modal-close-btn"
+            className="checkout-dialog-close"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label="Close checkout dialog"
           >
-            ✕
+            <FiX aria-hidden="true" />
           </button>
         </div>
 
-        {errorMsg && (
-          <div className="modal-error-alert">
-            <span>⚠️ {errorMsg}</span>
+        {errorMessage && (
+          <div className="checkout-alert" role="alert">
+            <FiAlertCircle aria-hidden="true" />
+            <span>{errorMessage}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="checkout-form">
-          {/* Step 1: Customer Info */}
-          <div className="form-section">
-            <div className="section-head">
-              <span className="step-num">1</span>
-              <h4>Contact &amp; Identification</h4>
+        <form onSubmit={handleCheckoutSubmit} className="checkout-form">
+          <fieldset className="checkout-fieldset">
+            <div className="checkout-step-header">
+              <h3 className="checkout-step-title">Your details</h3>
             </div>
 
-            {/* Name Mode Toggle */}
-            <div className="name-mode-toggle">
+            <div className="checkout-name-mode-tabs">
               <button
                 type="button"
-                className={`toggle-tab ${nameMode === 'full' ? 'active' : ''}`}
+                className={`checkout-mode-btn ${nameMode === 'full' ? 'is-active' : ''}`}
                 onClick={() => setNameMode('full')}
               >
                 Full Name
               </button>
               <button
                 type="button"
-                className={`toggle-tab ${nameMode === 'split' ? 'active' : ''}`}
+                className={`checkout-mode-btn ${nameMode === 'split' ? 'is-active' : ''}`}
                 onClick={() => setNameMode('split')}
               >
-                Split (First / Last)
+                First &amp; Last Name
               </button>
             </div>
 
             {nameMode === 'full' ? (
-              <div className="form-group">
-                <label>Your Full Name *</label>
+              <div className="checkout-field">
+                <label htmlFor="customer_full_name" className="checkout-label">
+                  Full Name *
+                </label>
                 <input
+                  id="customer_full_name"
+                  name="customer_full_name"
                   type="text"
                   required
+                  className="checkout-input"
                   placeholder="e.g. Kwame Mensah"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                 />
               </div>
             ) : (
-              <div className="form-row-3">
-                <div className="form-group">
-                  <label>First Name *</label>
+              <div className="checkout-grid-3">
+                <div className="checkout-field">
+                  <label htmlFor="first_name" className="checkout-label">
+                    First Name *
+                  </label>
                   <input
+                    id="first_name"
+                    name="first_name"
                     type="text"
                     required
+                    className="checkout-input"
                     placeholder="Kwame"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                   />
                 </div>
-                <div className="form-group">
-                  <label>Middle Name</label>
+                <div className="checkout-field">
+                  <label htmlFor="middle_name" className="checkout-label">
+                    Middle Name
+                  </label>
                   <input
+                    id="middle_name"
+                    name="middle_name"
                     type="text"
+                    className="checkout-input"
                     placeholder="Kofi"
                     value={middleName}
                     onChange={(e) => setMiddleName(e.target.value)}
                   />
                 </div>
-                <div className="form-group">
-                  <label>Last Name *</label>
+                <div className="checkout-field">
+                  <label htmlFor="last_name" className="checkout-label">
+                    Last Name *
+                  </label>
                   <input
+                    id="last_name"
+                    name="last_name"
                     type="text"
                     required
+                    className="checkout-input"
                     placeholder="Mensah"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
@@ -245,141 +315,172 @@ export default function CheckoutModal({
               </div>
             )}
 
-            <div className="form-row-2">
-              <div className="form-group">
-                <label>Phone Number (for rider) *</label>
+            <div className="checkout-grid-2">
+              <div className="checkout-field">
+                <label htmlFor="customer_phone" className="checkout-label">
+                  Phone Number (For Rider) *
+                </label>
                 <input
+                  id="customer_phone"
+                  name="customer_phone"
                   type="tel"
                   required
+                  className="checkout-input"
                   placeholder="+233 24 123 4567"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
               </div>
-              <div className="form-group">
-                <label>Email Address (for receipt) *</label>
+
+              <div className="checkout-field">
+                <label htmlFor="customer_email" className="checkout-label">
+                  Email Address (For Receipt) *
+                </label>
                 <input
+                  id="customer_email"
+                  name="customer_email"
                   type="email"
                   required
+                  className="checkout-input"
                   placeholder="kwame@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
             </div>
-          </div>
+          </fieldset>
 
-          {/* Step 2: Fulfillment & Location */}
-          <div className="form-section">
-            <div className="section-head">
-              <span className="step-num">2</span>
-              <h4>Fulfillment &amp; Location</h4>
+          <fieldset className="checkout-fieldset">
+            <div className="checkout-step-header">
+              <h3 className="checkout-step-title">Delivery or pickup</h3>
             </div>
 
-            <div className="fulfillment-switch">
+            <div className="checkout-fulfillment-grid">
               <label
-                className={`radio-card ${fulfillment === 'delivery' ? 'selected' : ''}`}
+                className={`checkout-method-card ${
+                  activeFulfillment === 'delivery' ? 'is-selected' : ''
+                } ${!isDeliveryAllowed ? 'is-disabled' : ''}`}
               >
                 <input
                   type="radio"
-                  name="fulfillment"
+                  name="fulfillment_type"
                   value="delivery"
-                  checked={fulfillment === 'delivery'}
+                  disabled={!isDeliveryAllowed}
+                  checked={activeFulfillment === 'delivery'}
                   onChange={() => setFulfillment('delivery')}
                 />
-                <span className="radio-icon">🛵</span>
-                <span className="radio-title">Doorstep Delivery</span>
-                <span className="radio-sub">Delivered hot to your door</span>
+                <FiTruck className="checkout-method-icon" aria-hidden="true" />
+                <span className="checkout-method-title">Doorstep Delivery</span>
+                <span className="checkout-method-sub">
+                  {isDeliveryAllowed
+                    ? 'Dispatched hot to your area'
+                    : 'Delivery currently closed'}
+                </span>
               </label>
 
               <label
-                className={`radio-card ${fulfillment === 'pickup' ? 'selected' : ''}`}
+                className={`checkout-method-card ${
+                  activeFulfillment === 'pickup' ? 'is-selected' : ''
+                } ${!isPickupAllowed ? 'is-disabled' : ''}`}
               >
                 <input
                   type="radio"
-                  name="fulfillment"
+                  name="fulfillment_type"
                   value="pickup"
-                  checked={fulfillment === 'pickup'}
+                  disabled={!isPickupAllowed}
+                  checked={activeFulfillment === 'pickup'}
                   onChange={() => setFulfillment('pickup')}
                 />
-                <span className="radio-icon">🛍️</span>
-                <span className="radio-title">Store Pickup</span>
-                <span className="radio-sub">Pick up free at kitchen</span>
+                <FiMapPin className="checkout-method-icon" aria-hidden="true" />
+                <span className="checkout-method-title">Store Pickup</span>
+                <span className="checkout-method-sub">Collect at Ring Road Central</span>
               </label>
             </div>
 
-            {fulfillment === 'delivery' && (
-              <div className="delivery-location-inputs">
-                <div className="form-group">
-                  <label>Select Delivery Neighborhood (Accra) *</label>
+            {activeFulfillment === 'delivery' && (
+              <>
+                <div className="checkout-field">
+                  <label htmlFor="delivery_town" className="checkout-label">
+                    Delivery Neighborhood (Accra) *
+                  </label>
                   <select
-                    className="select-dropdown"
+                    id="delivery_town"
+                    name="delivery_town"
+                    className="checkout-select"
                     value={selectedTown}
                     onChange={(e) => setSelectedTown(e.target.value)}
                   >
                     {deliveryPlaces.map((town) => {
-                      const fee = deliveryTownFees[town] || settings?.delivery_fee_ghs || 25;
+                      const fee =
+                        deliveryTownFees[town] ?? settings?.delivery_fee_ghs ?? 25;
                       return (
                         <option key={town} value={town}>
-                          {town} — GHS {parseFloat(fee).toFixed(2)}
+                          {town} (GHS {parseFloat(fee).toFixed(2)})
                         </option>
                       );
                     })}
                   </select>
-                  <small className="field-hint">
-                    Custom zone fee applied automatically: <strong>GHS {deliveryFee.toFixed(2)}</strong>
-                  </small>
+                  <span className="checkout-fee-hint">
+                    Delivery rate for {selectedTown}: GHS {deliveryFee.toFixed(2)}
+                  </span>
                 </div>
 
-                <div className="form-group">
-                  <label>Street Address / Landmark / Gate Code *</label>
+                <div className="checkout-field">
+                  <label htmlFor="delivery_address" className="checkout-label">
+                    Street Address, House Number &amp; Landmark *
+                  </label>
                   <textarea
+                    id="delivery_address"
+                    name="delivery_address"
                     rows={2}
                     required
-                    placeholder="e.g. House 24, Boundary Road, Near A&C Mall gate 2..."
+                    className="checkout-textarea"
+                    placeholder="e.g. House 14, Boundary Road, near American House..."
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                   />
                 </div>
-              </div>
+              </>
             )}
-          </div>
+          </fieldset>
 
-          {/* Financial Breakdown Box */}
-          <div className="checkout-summary-box">
-            <div className="summary-row">
-              <span>Food Items Subtotal ({cartItems.reduce((acc, it) => acc + it.quantity, 0)}):</span>
+          <div className="checkout-summary-ledger">
+            <div className="checkout-ledger-row">
+              <span>Dishes Subtotal</span>
               <span>GHS {subtotal.toFixed(2)}</span>
             </div>
-            <div className="summary-row">
+            <div className="checkout-ledger-row">
               <span>
-                {fulfillment === 'delivery' ? `Delivery Fee (${selectedTown}):` : 'Store Pickup:'}
+                {activeFulfillment === 'delivery'
+                  ? `Delivery (${selectedTown})`
+                  : 'Store Pickup'}
               </span>
               <span>GHS {deliveryFee.toFixed(2)}</span>
             </div>
-            <div className="summary-row grand-total-row">
-              <span className="grand-label">Grand Total (GHS):</span>
-              <span className="grand-value">GHS {grandTotal.toFixed(2)}</span>
+            <div className="checkout-ledger-row is-total">
+              <span>Total Payable</span>
+              <span>GHS {grandTotal.toFixed(2)}</span>
             </div>
           </div>
 
-          {/* Payment CTA */}
-          <div className="checkout-footer">
+          <div className="checkout-submit-area">
             <button
               type="submit"
-              className="btn-pay-submit"
+              className="btn-primary checkout-pay-btn"
               disabled={isSubmitting}
             >
-              {isSubmitting ? (
-                <span>⏳ Securing Order with Paystack...</span>
-              ) : (
-                <span>🔒 Pay GHS {grandTotal.toFixed(2)} with Paystack</span>
-              )}
+              <FiLock aria-hidden="true" />
+              <span>
+                {isSubmitting
+                  ? 'Authorizing Payment...'
+                  : `Pay GHS ${grandTotal.toFixed(2)} with Paystack`}
+              </span>
             </button>
 
-            <div className="payment-channels-note">
-              <span>Supported: MTN MoMo • Telecel Cash • AT Money • Visa / Mastercard</span>
-            </div>
+            <p className="checkout-channels-caption">
+              <FiCreditCard aria-hidden="true" />
+              <span>MTN MoMo, Telecel Cash, AT Money, Visa &amp; Mastercard supported</span>
+            </p>
           </div>
         </form>
       </div>
