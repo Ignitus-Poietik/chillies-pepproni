@@ -1,7 +1,7 @@
 import { formatScheduleSummary } from '../utils/schedule';
 import './SiteFooter.css';
 
-export default function SiteFooter({ settings }) {
+export default function SiteFooter({ settings, onOpenLegal }) {
   const year = new Date().getFullYear();
   const name = settings?.vendor_name || 'Chilies & Pepperoni';
 
@@ -17,7 +17,26 @@ export default function SiteFooter({ settings }) {
               {formatScheduleSummary(settings)}
             </p>
           </div>
+
+          <nav className="site-footer-legal-links" aria-label="Legal and policy links">
+            <button type="button" className="site-footer-link-btn" onClick={() => onOpenLegal?.('terms')}>
+              Terms of Service
+            </button>
+            <button type="button" className="site-footer-link-btn" onClick={() => onOpenLegal?.('privacy')}>
+              Privacy Policy
+            </button>
+            <button type="button" className="site-footer-link-btn" onClick={() => onOpenLegal?.('allergens')}>
+              Allergen Notice
+            </button>
+            <button type="button" className="site-footer-link-btn" onClick={() => onOpenLegal?.('refunds')}>
+              Refund Policy
+            </button>
+          </nav>
         </div>
+
+        <p className="site-footer-allergen-note">
+          Allergen Notice: Dishes are prepared in a shared kitchen that handles peanuts, shellfish, fish, soy, wheat/gluten, eggs, dairy, and chili peppers.
+        </p>
 
         <div className="site-footer-bottom">
           <p>&copy; {year} {name}. All prices in Ghana Cedis (GHS).</p>

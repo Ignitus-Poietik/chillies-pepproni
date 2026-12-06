@@ -1,242 +1,347 @@
-import { useEffect, useRef, useCallback } from 'react';
-import { FiArrowRight, FiArrowDown, FiMapPin, FiClock } from 'react-icons/fi';
+import { useState, useEffect, useMemo } from 'react';
+import {
+  FiArrowRight,
+  FiMapPin,
+  FiClock,
+  FiShoppingBag,
+  FiChevronLeft,
+  FiChevronRight,
+} from 'react-icons/fi';
 import { formatScheduleSummary } from '../utils/schedule';
 import './ImmersiveHero.css';
 
-const TOTAL_FRAMES = 198;
+const FALLBACK_SHOWCASE = [
+  {
+    id: 1,
+    name: 'Pepperoni Supreme Noodles',
+    category: 'Stir-Fry Noodles',
+    price_ghs: '65.00',
+    portion_size: 'Regular Box (Serves 1)',
+    badge: 'Best Seller',
+    description:
+      'Springy egg noodles wok-tossed in smoked chili oil with crispy beef pepperoni slices, peppers, and scallions.',
+    image_url:
+      'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=1400&auto=format&fit=crop&q=92&sharp=15',
+    is_available: true,
+  },
+  {
+    id: 5,
+    name: 'Smoky Party Jollof with Peppered Chicken',
+    category: 'Jollof Bowls',
+    price_ghs: '70.00',
+    portion_size: 'Hearty Pack (Serves 1)',
+    badge: 'Popular',
+    description:
+      'Authentic Ghanaian firewood jollof rice paired with grilled chicken glazed in habanero pepper sauce.',
+    image_url:
+      'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?w=1400&auto=format&fit=crop&q=92&sharp=15',
+    is_available: true,
+  },
+  {
+    id: 8,
+    name: 'Chili Pepperoni Special Fried Rice',
+    category: 'Fried Rice Bowls',
+    price_ghs: '75.00',
+    portion_size: 'Mega Bowl (Serves 1-2)',
+    badge: 'House Special',
+    description:
+      'High-flame wok-fried jasmine rice tossed with crispy pepperoni, diced beef, prawns, and spring onions.',
+    image_url:
+      'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=1400&auto=format&fit=crop&q=92&sharp=15',
+    is_available: true,
+  },
+  {
+    id: 11,
+    name: 'Shredded Beef Sauce with Jasmine Rice',
+    category: 'Assorted Sauces',
+    price_ghs: '85.00',
+    portion_size: 'Executive Pack',
+    badge: "Chef's Choice",
+    description:
+      'Tender beef strips simmered in dark soy and sweet bell pepper gravy served with steamed jasmine rice.',
+    image_url:
+      'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=1400&auto=format&fit=crop&q=92&sharp=15',
+    is_available: true,
+  },
+];
 
-function getFramePath(index) {
-  return `/immersive/ezgif-frame-${String(index).padStart(3, '0')}.jpg`;
-}
+const QUICK_CATEGORIES = [
+  'Stir-Fry Noodles',
+  'Jollof Bowls',
+  'Fried Rice Bowls',
+  'Assorted Sauces',
+  'Sides & Proteins',
+];
 
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
+export default function ImmersiveHero({
+  settings,
+  foodItems = [],
+  scheduleStatus,
+  onExploreMenu,
+  onAddToCart,
+  onSelectCategory,
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
-export default function ImmersiveHero({ settings, onExploreMenu }) {
-  const sectionRef = useRef(null);
-  const canvasRef = useRef(null);
-  const ctxRef = useRef(null);
-  const framesRef = useRef(new Array(TOTAL_FRAMES + 1));
-  const currentFrameRef = useRef(1);
-  const metricsRef = useRef({
-    vh: 800,
-    heroTop: 0,
-    heroHeight: 2400,
-    canvasW: 1280,
-    canvasH: 800,
-    dpr: 1,
-  });
+  const showcaseDishes = useMemo(() => {
+    const available = Array.isArray(foodItems)
+      ? foodItems.filter((item) => item && item.is_available && item.image_url)
+      : [];
 
-  const syncCanvasDimensions = useCallback(() => {
-    const canvas = canvasRef.current;
-    const section = sectionRef.current;
-    if (!canvas || !section) return;
-
-    const vh = window.innerHeight || 800;
-    const rect = section.getBoundingClientRect();
-    const heroTop = rect.top + (window.scrollY || window.pageYOffset || 0);
-    const heroHeight = section.offsetHeight || vh * 3;
-
-    const width = canvas.clientWidth || window.innerWidth;
-    const height = canvas.clientHeight || vh;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const pxW = Math.round(width * dpr);
-    const pxH = Math.round(height * dpr);
-
-    if (canvas.width !== pxW || canvas.height !== pxH) {
-      canvas.width = pxW;
-      canvas.height = pxH;
+    if (available.length === 0) {
+      return FALLBACK_SHOWCASE;
     }
 
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (ctx) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctxRef.current = ctx;
-    }
+    const picked = [];
+    const targetCategories = [
+      'Stir-Fry Noodles',
+      'Jollof Bowls',
+      'Fried Rice Bowls',
+      'Assorted Sauces',
+    ];
 
-    metricsRef.current = {
-      vh,
-      heroTop,
-      heroHeight,
-      canvasW: width,
-      canvasH: height,
-      dpr,
-    };
-  }, []);
-
-  const drawFrame = useCallback((frameNumber) => {
-    const ctx = ctxRef.current;
-    if (!ctx) return;
-
-    let img = framesRef.current[frameNumber];
-    if (!img) {
-      for (let d = 1; d < 30 && !img; d++) {
-        img = framesRef.current[frameNumber - d] || framesRef.current[frameNumber + d];
-      }
-    }
-    if (!img) return;
-
-    const { canvasW: width, canvasH: height } = metricsRef.current;
-    const imgAspect = img.naturalWidth / img.naturalHeight;
-    let drawW = width;
-    let drawH = width / imgAspect;
-    if (drawH < height) {
-      drawH = height;
-      drawW = height * imgAspect;
-    }
-    const x = Math.round((width - drawW) / 2);
-    const y = Math.round((height - drawH) / 2);
-    ctx.drawImage(img, x, y, Math.round(drawW), Math.round(drawH));
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    syncCanvasDimensions();
-
-    const load = (idx) => {
-      const image = new Image();
-      image.src = getFramePath(idx);
-      image
-        .decode()
-        .then(() => {
-          if (cancelled) return;
-          framesRef.current[idx] = image;
-          if (idx === currentFrameRef.current) drawFrame(idx);
-        })
-        .catch(() => {});
-    };
-
-    for (let i = 1; i <= 16; i++) load(i);
-    const timer = setTimeout(() => {
-      for (let i = 17; i <= TOTAL_FRAMES; i++) load(i);
-    }, 50);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [drawFrame, syncCanvasDimensions]);
-
-  useEffect(() => {
-    let ticking = false;
-    let rafId = null;
-
-    const update = () => {
-      ticking = false;
-      const section = sectionRef.current;
-      if (!section) return;
-
-      const { vh, heroTop, heroHeight } = metricsRef.current;
-      const scrollY = window.scrollY || window.pageYOffset || 0;
-      const scrolled = scrollY - heroTop;
-
-      // Sticky stage stays at top: 0 from scrolled = 0 up to heroEnd (200vh)
-      const heroEnd = Math.max(1, heroHeight - vh);
-      // Frames 1 -> 198 complete right as #menu reaches top: 0 behind the opaque canvas (165vh)
-      const morphStart = Math.max(1, heroEnd - vh * 0.35);
-
-      const progress = clamp(scrolled / morphStart, 0, 1);
-      const rawMorph = clamp((scrolled - morphStart) / Math.max(1, heroEnd - morphStart), 0, 1);
-      const easedMorph = rawMorph * rawMorph * (3 - 2 * rawMorph);
-
-      section.style.setProperty('--hero-progress', progress.toFixed(4));
-      section.style.setProperty('--hero-morph', easedMorph.toFixed(4));
-      section.classList.toggle('is-intro-hidden', progress > 0.24);
-      section.classList.toggle('is-canvas-done', rawMorph >= 0.999);
-
-      const frame = clamp(
-        Math.round(progress * (TOTAL_FRAMES - 1)) + 1,
-        1,
-        TOTAL_FRAMES
+    targetCategories.forEach((cat) => {
+      const match = available.find(
+        (d) => d.category === cat && !picked.some((p) => p.id === d.id)
       );
-      if (frame !== currentFrameRef.current) {
-        currentFrameRef.current = frame;
-        drawFrame(frame);
+      if (match) picked.push(match);
+    });
+
+    for (const item of available) {
+      if (picked.length >= 4) break;
+      if (!picked.some((p) => p.id === item.id)) {
+        picked.push(item);
       }
-    };
+    }
 
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        rafId = requestAnimationFrame(update);
-      }
-    };
+    return picked.slice(0, 4);
+  }, [foodItems]);
 
-    const onResize = () => {
-      syncCanvasDimensions();
-      drawFrame(currentFrameRef.current);
-      update();
-    };
+  const safeIndex = showcaseDishes.length
+    ? activeIndex % showcaseDishes.length
+    : 0;
+  const activeDish = showcaseDishes[safeIndex] || FALLBACK_SHOWCASE[0];
 
-    syncCanvasDimensions();
-    update();
+  useEffect(() => {
+    if (isPaused || showcaseDishes.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % showcaseDishes.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [isPaused, showcaseDishes.length]);
 
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize);
+  const handlePrevSlide = () => {
+    setActiveIndex(
+      (prev) => (prev - 1 + showcaseDishes.length) % showcaseDishes.length
+    );
+  };
 
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [drawFrame, syncCanvasDimensions]);
+  const handleNextSlide = () => {
+    setActiveIndex((prev) => (prev + 1) % showcaseDishes.length);
+  };
+
+  const handleOrderActiveDish = () => {
+    if (scheduleStatus?.isOrderingOpen !== false && onAddToCart && activeDish) {
+      onAddToCart(activeDish, 1);
+      return;
+    }
+    if (onExploreMenu) {
+      onExploreMenu();
+    }
+  };
 
   return (
-    <section className="hero" ref={sectionRef} aria-label="Chilies and Pepperoni">
-      <div className="hero-stage">
-        <canvas ref={canvasRef} className="hero-canvas" />
-        <div className="hero-shade" />
+    <section className="hero" aria-label="Chilies and Pepperoni Kitchen">
+      <div className="hero-container">
+        <div className="hero-copy-col">
+          <div className="hero-meta-line">
+            <span className="hero-meta-entry">
+              <FiMapPin aria-hidden="true" />
+              <span>
+                {settings?.location_address ||
+                  'Plot 22, Ring Road Central, Accra'}
+              </span>
+            </span>
+            <span className="hero-meta-sep" aria-hidden="true">
+              &middot;
+            </span>
+            <span className="hero-meta-entry">
+              <FiClock aria-hidden="true" />
+              <span>{formatScheduleSummary(settings)}</span>
+            </span>
+          </div>
 
-        <div className="hero-content-wrap">
-          <div className="hero-intro">
-            <div className="hero-pill-badge">
-              <span className="hero-pill-dot" />
-              <span>Freshly Cooked &amp; Dispatched Across Accra</span>
-            </div>
+          <h1 className="hero-headline">
+            Wok-fired noodles, firewood jollof, and loaded fried rice.
+          </h1>
 
-            <h1 className="hero-intro-title">
-              Wok-Fired Noodles, Smoky Jollof &amp; Loaded Fried Rice.
-            </h1>
+          <p className="hero-subheadline">
+            {settings?.tagline ||
+              'Cooked fresh to order in Ring Road Central with house chili oil, beef pepperoni, and rich Ghanaian spices.'}
+          </p>
 
-            <p className="hero-intro-text">
-              {settings?.tagline ||
-                'Prepared fresh to order in Ring Road Central with house chili oil, beef pepperoni, and rich Ghanaian spices.'}
-            </p>
+          <div className="hero-cta-row">
+            <button
+              type="button"
+              className="hero-cta-primary"
+              onClick={onExploreMenu}
+            >
+              <span>Browse Full Menu</span>
+              <FiArrowRight aria-hidden="true" />
+            </button>
 
-            <div className="hero-intro-actions">
-              <button
-                type="button"
-                className="hero-btn-primary"
-                onClick={onExploreMenu}
-              >
-                <span>Order Online Now</span>
-                <FiArrowRight aria-hidden="true" />
-              </button>
-              <a href="#about" className="hero-btn-secondary">
-                Hours &amp; Delivery Zones
-              </a>
-            </div>
+            <a href="#about" className="hero-cta-secondary">
+              Hours &amp; Delivery Zones
+            </a>
+          </div>
 
-            <div className="hero-meta-strip">
-              <div className="hero-meta-item">
-                <FiMapPin aria-hidden="true" />
-                <span>
-                  {settings?.location_address || 'Plot 22, Ring Road Central, Accra'}
-                </span>
-              </div>
-              <div className="hero-meta-item">
-                <FiClock aria-hidden="true" />
-                <span>{formatScheduleSummary(settings)}</span>
-              </div>
+          <div className="hero-category-bar" aria-label="Menu categories">
+            <span className="hero-category-heading">Categories</span>
+            <div className="hero-category-list">
+              {QUICK_CATEGORIES.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  className="hero-category-btn"
+                  onClick={() =>
+                    onSelectCategory
+                      ? onSelectCategory(category)
+                      : onExploreMenu?.()
+                  }
+                >
+                  {category}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
-        <div className="hero-scroll-cue" aria-hidden="true">
-          <FiArrowDown />
+        <div
+          className="hero-showcase-col"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+        >
+          <div className="hero-frame">
+            <div className="hero-frame-viewport">
+              {showcaseDishes.map((dish, idx) => {
+                const isCurrent = idx === safeIndex;
+                return (
+                  <figure
+                    key={dish.id || dish.name}
+                    className={`hero-slide ${isCurrent ? 'is-active' : ''}`}
+                    aria-hidden={!isCurrent}
+                  >
+                    <img
+                      src={dish.image_url}
+                      alt={dish.name}
+                      className="hero-slide-img"
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                    />
+                  </figure>
+                );
+              })}
+
+              <div className="hero-frame-top-bar">
+                <span className="hero-frame-cat">{activeDish.category}</span>
+                {activeDish.badge && (
+                  <span className="hero-frame-badge">{activeDish.badge}</span>
+                )}
+              </div>
+            </div>
+
+            <div className="hero-frame-body">
+              <div className="hero-frame-info">
+                <div className="hero-frame-title-row">
+                  <div>
+                    <span className="hero-frame-portion">
+                      {activeDish.portion_size || 'Regular Pack'}
+                    </span>
+                    <h2 className="hero-frame-title">{activeDish.name}</h2>
+                  </div>
+                  <div className="hero-frame-price">
+                    <span className="hero-frame-currency">GHS</span>
+                    <span className="hero-frame-amount">
+                      {Number(activeDish.price_ghs).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+                <p className="hero-frame-desc">{activeDish.description}</p>
+              </div>
+
+              <div className="hero-frame-actions">
+                <button
+                  type="button"
+                  className="hero-frame-order-btn"
+                  onClick={handleOrderActiveDish}
+                >
+                  <FiShoppingBag aria-hidden="true" />
+                  <span>
+                    {scheduleStatus?.isOrderingOpen === false
+                      ? 'View in Menu'
+                      : 'Add to Bag'}
+                  </span>
+                </button>
+
+                <div className="hero-frame-nav">
+                  <button
+                    type="button"
+                    className="hero-frame-arrow"
+                    onClick={handlePrevSlide}
+                    aria-label="Previous dish"
+                  >
+                    <FiChevronLeft aria-hidden="true" />
+                  </button>
+                  <span className="hero-frame-counter">
+                    {safeIndex + 1} / {showcaseDishes.length}
+                  </span>
+                  <button
+                    type="button"
+                    className="hero-frame-arrow"
+                    onClick={handleNextSlide}
+                    aria-label="Next dish"
+                  >
+                    <FiChevronRight aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="hero-thumbs"
+            role="tablist"
+            aria-label="Featured dishes"
+          >
+            {showcaseDishes.map((dish, idx) => {
+              const isSelected = idx === safeIndex;
+              return (
+                <button
+                  key={dish.id || idx}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className={`hero-thumb-btn ${isSelected ? 'is-active' : ''} ${
+                    isPaused ? 'is-paused' : ''
+                  }`}
+                  onClick={() => setActiveIndex(idx)}
+                >
+                  <img
+                    src={dish.image_url}
+                    alt=""
+                    className="hero-thumb-img"
+                  />
+                  <span className="hero-thumb-text">
+                    <span className="hero-thumb-name">{dish.name}</span>
+                    <span className="hero-thumb-price">
+                      GHS {Number(dish.price_ghs).toFixed(0)}
+                    </span>
+                  </span>
+                  {isSelected && <span className="hero-thumb-bar" />}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

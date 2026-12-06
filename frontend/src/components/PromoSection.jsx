@@ -7,41 +7,43 @@ export default function PromoSection({ promoBanners = [], onSelectCategory }) {
   const handlePromoAction = (promo) => {
     if (promo.action_type === 'filter_category' && promo.action_target) {
       onSelectCategory(promo.action_target);
-      const heroEl = document.querySelector('.hero');
-      if (heroEl) {
-        const targetY = Math.max(0, heroEl.offsetTop + heroEl.offsetHeight - window.innerHeight);
-        window.scrollTo({ top: targetY, behavior: 'smooth' });
-        return;
-      }
       document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
   return (
-    <section id="deals" className="deals" aria-label="Featured deals">
+    <section id="deals" className="deals" aria-label="Specials">
       <div className="deals-inner">
-        {promoBanners.map((promo, index) => (
-          <article
-            key={promo.id}
-            className={`deal-card ${index % 2 === 1 ? 'is-tertiary' : 'is-primary'}`}
-          >
-            <div className="deal-body">
-              {promo.badge_text && (
-                <span className="deal-badge">{promo.badge_text}</span>
-              )}
-              <h3 className="deal-title">{promo.title}</h3>
-              <p className="deal-text">{promo.subtitle}</p>
-            </div>
-            <button
-              type="button"
-              className="deal-btn"
-              onClick={() => handlePromoAction(promo)}
+        <div className="deals-header">
+          <h2 className="deals-heading">Kitchen Specials</h2>
+        </div>
+
+        <div className="deals-grid">
+          {promoBanners.map((promo, index) => (
+            <article
+              key={promo.id}
+              className={`deal-card ${
+                index % 2 === 1 ? 'is-tertiary' : 'is-primary'
+              }`}
             >
-              <span>{promo.cta_label || 'Explore Dishes'}</span>
-              <FiArrowRight aria-hidden="true" />
-            </button>
-          </article>
-        ))}
+              <div className="deal-body">
+                {promo.badge_text && (
+                  <span className="deal-tag">{promo.badge_text}</span>
+                )}
+                <h3 className="deal-title">{promo.title}</h3>
+                <p className="deal-text">{promo.subtitle}</p>
+              </div>
+              <button
+                type="button"
+                className="deal-btn"
+                onClick={() => handlePromoAction(promo)}
+              >
+                <span>{promo.cta_label || 'View Dishes'}</span>
+                <FiArrowRight aria-hidden="true" />
+              </button>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );

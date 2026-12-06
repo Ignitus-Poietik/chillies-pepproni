@@ -20,6 +20,7 @@ export default function CheckoutModal({
   deliveryPlaces = [],
   deliveryTownFees = {},
   onOrderSuccess,
+  onOpenLegal,
 }) {
   const isDeliveryAllowed =
     scheduleStatus?.isDeliveryOpen ?? settings?.delivery_enabled ?? true;
@@ -44,6 +45,7 @@ export default function CheckoutModal({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
 
   if (!isOpen) return null;
 
@@ -463,11 +465,39 @@ export default function CheckoutModal({
             </div>
           </div>
 
+          <label className="checkout-consent-box">
+            <input
+              type="checkbox"
+              checked={acceptedPolicies}
+              onChange={(e) => setAcceptedPolicies(e.target.checked)}
+              required
+            />
+            <span>
+              I acknowledge the{' '}
+              <button type="button" className="checkout-legal-link" onClick={() => onOpenLegal?.('allergens')}>
+                Allergen &amp; Food Safety Notice
+              </button>
+              ,{' '}
+              <button type="button" className="checkout-legal-link" onClick={() => onOpenLegal?.('terms')}>
+                Terms of Service
+              </button>
+              ,{' '}
+              <button type="button" className="checkout-legal-link" onClick={() => onOpenLegal?.('privacy')}>
+                Privacy Policy
+              </button>
+              , and{' '}
+              <button type="button" className="checkout-legal-link" onClick={() => onOpenLegal?.('refunds')}>
+                Refund Policy
+              </button>
+              .
+            </span>
+          </label>
+
           <div className="checkout-submit-area">
             <button
               type="submit"
               className="btn-primary checkout-pay-btn"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !acceptedPolicies}
             >
               <FiLock aria-hidden="true" />
               <span>

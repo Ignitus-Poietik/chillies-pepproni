@@ -1,4 +1,12 @@
-const API_BASE = '/api';
+const RAW_API_ORIGIN = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const API_BASE = RAW_API_ORIGIN ? `${RAW_API_ORIGIN}/api` : '/api';
+
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  if (RAW_API_ORIGIN && url.startsWith('/')) return `${RAW_API_ORIGIN}${url}`;
+  return url;
+}
 
 /**
  * Sanitizes and serializes string, number, boolean, array, and object form fields

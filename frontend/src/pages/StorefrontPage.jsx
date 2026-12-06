@@ -10,6 +10,7 @@ import HelpWidget from '../components/HelpWidget';
 import CartDrawer from '../components/CartDrawer';
 import CheckoutModal from '../components/CheckoutModal';
 import OrderSuccessModal from '../components/OrderSuccessModal';
+import LegalModal from '../components/LegalModal';
 import './StorefrontPage.css';
 
 export default function StorefrontPage({
@@ -36,6 +37,7 @@ export default function StorefrontPage({
   onSelectCategory,
 }) {
   const [nowTick, setNowTick] = useState(() => new Date());
+  const [legalTab, setLegalTab] = useState(null);
 
   // Re-evaluate live visitor time every 15 seconds so orders close automatically
   // the moment current time falls outside the configured delivery hours.
@@ -52,15 +54,6 @@ export default function StorefrontPage({
   );
 
   const scrollToMenu = () => {
-    const heroEl = document.querySelector('.hero');
-    if (heroEl) {
-      const targetY = Math.max(
-        0,
-        heroEl.offsetTop + heroEl.offsetHeight - window.innerHeight
-      );
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
-      return;
-    }
     const menuEl = document.getElementById('menu');
     if (menuEl) {
       menuEl.scrollIntoView({ behavior: 'smooth' });
@@ -72,7 +65,17 @@ export default function StorefrontPage({
       <ClosedBanner scheduleStatus={scheduleStatus} />
 
       <main className="storefront-content">
-        <ImmersiveHero settings={settings} onExploreMenu={scrollToMenu} />
+        <ImmersiveHero
+          settings={settings}
+          foodItems={foodItems}
+          scheduleStatus={scheduleStatus}
+          onExploreMenu={scrollToMenu}
+          onAddToCart={onAddToCart}
+          onSelectCategory={(cat) => {
+            onSelectCategory(cat);
+            scrollToMenu();
+          }}
+        />
 
         <FoodCatalog
           dishes={foodItems}
@@ -92,7 +95,7 @@ export default function StorefrontPage({
         <AboutSection settings={settings} deliveryPlaces={deliveryPlaces} />
       </main>
 
-      <SiteFooter settings={settings} />
+      <SiteFooter settings={settings} onOpenLegal={(tab) => setLegalTab(tab)} />
 
       <HelpWidget settings={settings} />
 
@@ -116,12 +119,21 @@ export default function StorefrontPage({
         deliveryPlaces={deliveryPlaces}
         deliveryTownFees={deliveryTownFees}
         onOrderSuccess={onOrderSuccess}
+        onOpenLegal={(tab) => setLegalTab(tab)}
       />
 
       <OrderSuccessModal
         order={confirmedOrder}
         settings={settings}
         onClose={onDismissOrderSuccess}
+      />
+
+      <LegalModal
+        isOpen={Boolean(legalTab)}
+        activeTab={legalTab || 'terms'}
+        onSelectTab={(tab) => setLegalTab(tab)}
+        onClose={() => setLegalTab(null)}
+        settings={settings}
       />
     </div>
   );

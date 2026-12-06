@@ -41,10 +41,9 @@ export default function FoodCatalog({
       <div className="menu-inner">
         <header className="menu-head">
           <div className="menu-head-copy">
-            <span className="menu-eyebrow">Freshly Prepared Menu</span>
-            <h2 className="menu-title">Signature Dishes &amp; Rice Bowls</h2>
+            <h2 className="menu-title">Menu</h2>
             <p className="menu-subtitle">
-              Select from wok-fired noodles, smoky Ghanaian party jollof, loaded basmati fried rice, and savory sides.
+              Wok-fired noodles, firewood party jollof, basmati fried rice, and sides.
             </p>
           </div>
 

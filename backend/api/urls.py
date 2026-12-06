@@ -2,6 +2,9 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    # Health check
+    path('health/', views.health_check_view, name='health_check'),
+
     # Customer Storefront Endpoints
     path('bootstrap/', views.bootstrap_view, name='bootstrap'),
     path('orders/', views.create_order_view, name='create_order'),

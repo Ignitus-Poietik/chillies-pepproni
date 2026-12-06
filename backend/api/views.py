@@ -12,8 +12,8 @@ from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import authenticate
-from django.core.files.storage import default_storage
-from django.db import models
+from django.db import connection, models
+from .storage import is_neon_storage_configured, upload_dish_image
 
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -818,29 +818,58 @@ def rider_detail_view(request, pk):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def health_check_view(request):
+    """
+    GET /api/health/
+    Render health-check endpoint verifying Lakebase Postgres connectivity and storage backend.
+    """
+    db_ok = False
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            db_ok = cursor.fetchone() == (1,)
+    except Exception:
+        db_ok = False
+
+    payload = {
+        "status": "ok" if db_ok else "degraded",
+        "database": "connected" if db_ok else "error",
+        "storage": "neon-object-storage" if is_neon_storage_configured() else "local",
+    }
+    return Response(
+        payload,
+        status=status.HTTP_200_OK if db_ok else status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
+
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def upload_food_image_view(request):
     """
     POST /api/uploads/food-image/
-    Handles product photo uploads.
+    Handles product photo uploads to Neon Object Storage (or local fallback).
     """
     image_file = request.FILES.get('image')
     if not image_file:
         return Response({"error": "No image file provided."}, status=status.HTTP_400_BAD_REQUEST)
 
-    ext = os.path.splitext(image_file.name)[1].lower()
-    if ext not in ['.jpg', '.jpeg', '.png', '.webp']:
-        return Response({"error": "Only JPG, PNG, and WebP images are supported."}, status=status.HTTP_400_BAD_REQUEST)
-
-    filename = f"dishes/{uuid.uuid4().hex[:12]}{ext}"
-    saved_path = default_storage.save(filename, image_file)
-    url = f"/media/{saved_path}"
+    try:
+        url, saved_path, storage_backend = upload_dish_image(image_file)
+    except ValueError as exc:
+        return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    except Exception:
+        return Response(
+            {"error": "Unable to upload image right now. Please try again."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
 
     return Response({
         "success": True,
         "url": url,
-        "filename": saved_path
+        "filename": saved_path,
+        "storage": storage_backend,
     })
 
 

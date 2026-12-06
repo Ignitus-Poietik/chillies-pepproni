@@ -1,33 +1,25 @@
-/*
- * Positioned behind the sticky hero canvas (z-index: 1 vs hero z-index: 3)
- * with margin-top: -135vh so #menu is already filling the entire viewport
- * behind the opaque canvas before Frame 198 begins dissolving.
- * When Frame 198 dissolves, it turns directly into the full-screen menu
- * with zero overlay edge and zero main-thread scroll transforms.
- */
 .menu {
   position: relative;
-  z-index: 1;
-  margin-top: -135vh;
-  padding: 38vh clamp(16px, 4vw, 48px) clamp(64px, 7vw, 108px);
+  z-index: 2;
+  padding: clamp(44px, 5vw, 72px) clamp(16px, 4vw, 40px);
   background-color: var(--color-bg);
 }
 
 .menu-inner {
-  max-width: 1340px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 
 .menu-head {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  margin-bottom: 24px;
-  padding-bottom: 24px;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
   border-bottom: 1px solid var(--color-border);
 }
 
-@media (min-width: 860px) {
+@media (min-width: 760px) {
   .menu-head {
     flex-direction: row;
     align-items: flex-end;
@@ -36,37 +28,23 @@
 }
 
 .menu-head-copy {
-  max-width: 600px;
-}
-
-.menu-eyebrow {
-  display: inline-block;
-  font-size: 0.76rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-tertiary);
-  background-color: var(--color-tertiary-soft);
-  border: 1px solid var(--color-tertiary-border);
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  margin-bottom: 10px;
+  max-width: 560px;
 }
 
 .menu-title {
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 3.8vw, 2.85rem);
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
   color: var(--color-text-main);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .menu-subtitle {
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   color: var(--color-text-muted);
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .menu-search {

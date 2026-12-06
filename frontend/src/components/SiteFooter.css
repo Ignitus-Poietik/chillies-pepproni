@@ -33,6 +33,39 @@
   margin-top: 4px;
 }
 
+.site-footer-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.site-footer-link-btn {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.site-footer-link-btn:hover {
+  color: var(--color-chili);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer-allergen-note {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--color-text-subtle);
+  background-color: var(--color-bg-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  padding: 10px 14px;
+}
+
 .site-footer-admin {
   display: inline-flex;
   align-items: center;

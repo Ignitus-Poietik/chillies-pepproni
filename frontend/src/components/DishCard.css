@@ -3,15 +3,14 @@
   flex-direction: column;
   background-color: #ffffff;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   overflow: hidden;
   box-shadow: var(--shadow-subtle);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .dish:hover {
-  transform: translateY(-3px);
-  border-color: var(--color-chili-border);
+  border-color: var(--color-border-strong);
   box-shadow: var(--shadow-card);
 }
 
@@ -34,36 +33,35 @@
   image-rendering: -webkit-optimize-contrast;
   transform: translateZ(0);
   backface-visibility: hidden;
-  transition: transform 0.45s ease;
+  transition: transform 0.35s ease;
 }
 
 .dish:hover .dish-img {
-  transform: scale(1.04) translateZ(0);
+  transform: scale(1.03) translateZ(0);
 }
 
 .dish-badge {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: 10px;
+  left: 10px;
   background-color: var(--color-tertiary);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+  padding: 4px 9px;
+  border-radius: var(--radius-xs);
 }
 
 .dish-sold-out-tag {
   position: absolute;
-  right: 12px;
-  top: 12px;
+  right: 10px;
+  top: 10px;
   background-color: var(--color-chili);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
+  padding: 4px 9px;
+  border-radius: var(--radius-xs);
 }
 
 .dish-body {

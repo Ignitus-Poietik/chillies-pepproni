@@ -290,6 +290,37 @@
   color: var(--color-text-main);
 }
 
+.checkout-consent-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background-color: var(--color-bg-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.checkout-consent-box input[type='checkbox'] {
+  margin-top: 2px;
+  accent-color: var(--color-chili);
+  flex-shrink: 0;
+}
+
+.checkout-legal-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-chili);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 .checkout-submit-area {
   display: flex;
   flex-direction: column;
