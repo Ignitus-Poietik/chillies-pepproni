@@ -3,7 +3,7 @@ services:
     name: chilies-pepperoni-api
     runtime: python
     rootDir: backend
-    buildCommand: "./build.sh"
+    buildCommand: "bash build.sh"
     startCommand: "gunicorn backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60"
     healthCheckPath: "/api/health/"
     envVars:
